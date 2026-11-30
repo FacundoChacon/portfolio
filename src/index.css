@@ -102,6 +102,14 @@
     background-color: rgb(5 5 5 / 0.85);
     backdrop-filter: blur(10px);
   }
+  /* Táctil: sin desenfoque (el compositor por software lo paga en cada cuadro de scroll); negro casi opaco.
+     Su contraste lo verifica scripts/eva-glass.test.mjs */
+  @media (hover: none), (pointer: coarse) {
+    .eva-nav-glass {
+      backdrop-filter: none;
+      background-color: rgb(5 5 5 / 0.96);
+    }
+  }
   /* Panel del menú móvil: acotado a la altura bajo la barra y desplazable (100vh de respaldo antes de 100dvh) */
   .eva-mobile-nav {
     max-height: calc(100vh - var(--eva-nav-h));
