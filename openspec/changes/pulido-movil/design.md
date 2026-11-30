@@ -41,6 +41,26 @@ Medido el 2026-11-30 sobre el build de producción (`vite preview`), Chromium he
 
 Advertencia de método: el headless usa compositor por software y el throttling de CPU solo afecta al hilo principal, así que los ms absolutos no son los de un teléfono real; las **diferencias relativas** entre variantes sí orientan. Los cuadros de `requestAnimationFrame` en headless no reflejan el jank de composición (siempre 16,7 ms), por eso se usan trazas.
 
+### Resultado después de aplicar (medido el 2026-11-30 con `npm run medir:movil`, mismo método)
+
+| Métrica | Línea base (design) | Línea base reproducida | Después |
+|---|---|---|---|
+| Desborde de la barra, 320–1440 px (5 y 6 enlaces) | 178 anchos con desborde | 178 | **0** |
+| CLS de carga, 412 px con red 4G lenta | 0,237 | 0,237 | **0** |
+| CLS a 360 px sin compuerta / a 412 sin limitar red | 0 | 0 | 0 |
+| LCP sin limitar red | 452 ms | 412 ms | **336–344 ms** |
+| LCP con 4G lenta | 2,73 s | 2,72 s | **1,67 s** |
+| Imágenes en la primera carga | 303 KB | 303 KB | **57 KB** |
+| Hilo principal con el panel visible | 613 ms/s | 463 ms/s | **176 ms/s** (−62 %) |
+| `Commit` durante el scroll | 466–492 ms | 463–479 ms | **338–340 ms** (−29 %) |
+| `DoDrawQuad` durante el scroll | 501–541 ms | 495–520 ms | **197–204 ms** (−60 %) |
+
+Desvíos respecto del diseño original (a mostrar en el checkpoint):
+- **`Commit` −29 % y no −50 %.** Pausar el tanque durante el scroll y bajarlo a DPR 1 / 15 fps recorta `Commit` de ~470 a ~340 ms, pero el piso con el canvas presente es ~330 ms: ocultarlo con `visibility:hidden` lo baja a ~163 ms aunque no se redibuje, y ni `will-change` ni `contain:strict` cambian nada. Llegar a −50 % obligaría a ocultar el líquido durante el scroll, que el usuario no aprobó; el presupuesto de `medir:movil` queda en −25 % (≤ 359 ms).
+- **Línea base propia.** El hilo principal reproducido da 463 ms/s y no 613 (variación de la máquina); los porcentajes se calculan contra la medición reproducida con el mismo script.
+- **Recompresión de `project-3-esquinas.webp` a calidad 0,45** (no ~75): el codificador WebP de Chromium con calidad 0,75 solo llega a 115 KB; 0,45 da 77 KB (≤ 80 KB) con las mismas dimensiones 1000×703. Se compara visualmente en el checkpoint.
+- **Medida de ícono táctil:** el margen de `monogramaSvg` es 3/32 (el dibujo se achica al 81 %) para que el redondeo de iOS no corte las letras.
+
 ## Goals / Non-Goals
 
 **Goals:**
