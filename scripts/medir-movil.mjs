@@ -7,14 +7,11 @@
  * `dist/`, mide con el perfil Pixel 7, CPU 4x y (donde se indica) red 4G lenta, imprime una tabla
  * y sale con código distinto de 0 si algún presupuesto no se cumple.
  */
-import { spawn } from 'node:child_process'
-import { createServer } from 'node:net'
-import { fileURLToPath } from 'node:url'
 import { chromium, devices } from 'playwright'
 
+import { levantarPreview } from './lib/preview.mjs'
 import { evaluarPresupuestos, msOcupadoPorSegundo } from './lib/medir-movil.mjs'
 
-const root = fileURLToPath(new URL('../', import.meta.url))
 const args = process.argv.slice(2)
 const SOLO_BARRA = args.includes('--barra')
 const FILTRO = (args.find((a) => a.startsWith('--metricas=')) ?? '').slice('--metricas='.length).split(',').filter(Boolean)
@@ -37,36 +34,6 @@ const PRESUPUESTOS = {
 
 const RED_4G_LENTA = { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 }
 const GATE_KEY = 'facucode.compuerta'
-
-function puertoLibre() {
-  return new Promise((resolve, reject) => {
-    const srv = createServer()
-    srv.once('error', reject)
-    srv.listen(0, '127.0.0.1', () => {
-      const { port } = srv.address()
-      srv.close(() => resolve(port))
-    })
-  })
-}
-
-async function levantarPreview() {
-  const port = await puertoLibre()
-  const proc = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(port), '--strictPort', '--host', '127.0.0.1'], {
-    cwd: root,
-    stdio: 'ignore',
-  })
-  const url = `http://127.0.0.1:${port}/`
-  for (let i = 0; i < 100; i++) {
-    try {
-      if ((await fetch(url)).ok) return { url, proc }
-    } catch {
-      /* todavía no escucha */
-    }
-    await new Promise((r) => setTimeout(r, 100))
-  }
-  proc.kill()
-  throw new Error('vite preview no respondió (¿corriste npm run build?)')
-}
 
 const OBSERVADORES = () => {
   window.__ls = 0
