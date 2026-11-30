@@ -6,19 +6,23 @@ Define el glifo de marca de facucode.dev: su geometría única con variantes com
 ## Requirements
 
 ### Requirement: Geometría única del glifo
-El glifo SHALL definirse en un único lugar versionado como trazos vectoriales dibujados a mano, sin imágenes rasterizadas embebidas. Cada lugar del sitio que lo muestra (barra, compuerta de entrada, favicon, ícono táctil e imagen para compartir) SHALL obtener su forma de esa definición, de modo que cambiar un trazo cambie todas sus apariciones.
+El glifo SHALL definirse en un único lugar versionado como trazos vectoriales dibujados a mano, sin imágenes rasterizadas embebidas. Cada lugar del sitio que lo muestra (barra, compuerta de entrada e imagen para compartir) SHALL obtener su forma de esa definición, de modo que cambiar un trazo cambie todas sus apariciones. Los íconos del sitio (favicon e íconos PNG) NO muestran el glifo: los define la capacidad `iconos-del-sitio`.
 
 #### Scenario: Cambio de un trazo
 - **WHEN** se modifica un trazo en la definición única del glifo y se regeneran los recursos derivados
-- **THEN** la barra, la compuerta de entrada, el favicon, el ícono táctil y la imagen para compartir muestran el trazo nuevo sin editar cada uso a mano
+- **THEN** la barra, la compuerta de entrada y la imagen para compartir muestran el trazo nuevo sin editar cada uso a mano
 
 #### Scenario: Sin raster embebido
 - **WHEN** se inspecciona la definición del glifo o cualquiera de sus SVG derivados
 - **THEN** solo contiene trazados vectoriales y no referencia ni incrusta imágenes rasterizadas
 
 #### Scenario: Recurso desincronizado
-- **WHEN** el favicon publicado no coincide con lo que produce la definición única
+- **WHEN** un recurso publicado derivado del glifo no coincide con lo que produce la definición única
 - **THEN** la verificación automática falla nombrando el archivo desincronizado
+
+#### Scenario: Glifo fuera de los íconos
+- **WHEN** se inspecciona el favicon publicado
+- **THEN** no contiene los trazos del glifo
 
 ### Requirement: Variantes completa y simple
 El glifo SHALL tener una variante completa, con el círculo, el triángulo alto con su diagonal interior, el reloj de arena de triángulos cruzados con su base y el triángulo chico que apunta a la izquierda, y una variante simple de como máximo 5 trazos (triángulo alto y círculo) pensada para tamaños de 16 a 32 píxeles.
@@ -110,21 +114,6 @@ Toda barra cuyo eje esté a menos de 4° de la vertical o de la horizontal SHALL
 #### Scenario: Barra casi horizontal
 - **WHEN** el eje de una barra está a menos de 4° de la horizontal
 - **THEN** sus dos extremos tienen exactamente la misma coordenada vertical
-
-### Requirement: Favicon con la variante simple
-El sitio SHALL declarar un favicon SVG que muestra la variante simple del glifo sobre el fondo negro del sistema visual, legible a 16 píxeles, y un ícono táctil PNG de 180×180 píxeles derivado de la misma variante para dispositivos que no usan favicons SVG. Ambos SHALL declararse en el documento de cada página pública.
-
-#### Scenario: Pestaña del navegador
-- **WHEN** se abre cualquier página pública
-- **THEN** la pestaña muestra el glifo simple en amarillo sobre negro y no el texto "FC" verde anterior
-
-#### Scenario: Ícono táctil
-- **WHEN** se valida `public/apple-touch-icon.png`
-- **THEN** es un PNG válido de 180×180 píxeles y cada página pública lo declara como ícono táctil
-
-#### Scenario: Pestaña con tema claro
-- **WHEN** el navegador muestra la pestaña sobre un fondo claro
-- **THEN** el glifo conserva su fondo negro propio y sigue siendo distinguible
 
 ### Requirement: Glifo decorativo y accesible
 Toda aparición del glifo dentro de la página SHALL quedar oculta para las tecnologías de asistencia, NO SHALL recibir foco y NO SHALL aportar texto al nombre accesible del elemento que lo contiene. El glifo NO SHALL usar estilos en línea, para respetar la política de seguridad de contenido.

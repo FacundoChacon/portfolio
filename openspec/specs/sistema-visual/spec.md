@@ -51,15 +51,15 @@ El sitio SHALL servir todas sus tipografías desde su propio origen, sin pedir h
 
 ### Requirement: Precarga de la fuente principal
 
-El HTML de cada página pública SHALL precargar el archivo de la fuente principal del primer render como fuente `woff2` del propio origen, con ruta absoluta y modo CORS anónimo, sin manejadores de eventos inline.
+El HTML de cada página pública SHALL precargar los archivos de las fuentes del primer render (la serif de títulos y la mono de etiquetas) como fuentes `woff2` del propio origen, con ruta absoluta y modo CORS anónimo, sin manejadores de eventos inline.
 
 #### Scenario: Precarga presente en cada página
 - **WHEN** se inspecciona el HTML servido de `/` y de `/configurador`
-- **THEN** cada uno contiene una precarga `as="font"` `type="font/woff2"` con `crossorigin` cuyo `href` es una ruta absoluta a un archivo existente del propio origen
+- **THEN** cada uno contiene una precarga `as="font"` `type="font/woff2"` con `crossorigin` para la serif de títulos y otra para la mono, cuyos `href` son rutas absolutas a archivos existentes del propio origen
 
 #### Scenario: Sin advertencia de precarga ociosa
-- **WHEN** la home termina de cargar en un navegador real
-- **THEN** la consola no advierte que la fuente precargada no se usó
+- **WHEN** la home o el configurador terminan de cargar en un navegador real
+- **THEN** la consola no advierte que alguna fuente precargada no se usó
 
 ### Requirement: Texturas y paneles reutilizables
 
@@ -198,7 +198,7 @@ El sistema SHALL definir en un único lugar los dos colores del logotipo (rellen
 
 #### Scenario: Cambio de un color del logotipo
 - **WHEN** se cambia el color de relleno o de filo en su definición central y se regeneran los recursos derivados
-- **THEN** el glifo de la barra, del favicon y de la imagen para compartir cambia de color sin tocar ningún componente ni hoja de estilos
+- **THEN** el glifo de la barra, de la compuerta y de la imagen para compartir cambia de color sin tocar ningún componente ni hoja de estilos, y los íconos del sitio (que usan el monograma "FC") no cambian
 
 #### Scenario: Regresión de contraste del logotipo
 - **WHEN** un color del logotipo cambia y queda por debajo de su umbral contra el fondo negro o el de panel
@@ -227,3 +227,14 @@ Las secciones de la home, salvo la presentación y Contacto (que tiene su propio
 #### Scenario: Separación encabezado–contenido
 - **WHEN** se mide la distancia entre la fila del título (o el texto introductorio, si lo hay) y el primer bloque de contenido de cada sección
 - **THEN** no supera 32 px en ninguna sección
+
+### Requirement: Primer render sin saltos de layout
+La carga de la home en un teléfono NO SHALL producir saltos de layout por el cambio de fuentes ni por imágenes sin dimensiones: el CLS acumulado durante la carga SHALL ser como máximo 0,01, con o sin la compuerta de entrada, y la carga NO SHALL empeorar el LCP en más de un 10 % respecto de la línea base medida.
+
+#### Scenario: Teléfono con red lenta
+- **WHEN** se carga `/` emulando un teléfono de 412 px de ancho con CPU 4x más lenta y red 4G lenta
+- **THEN** el CLS medido es ≤ 0,01 y el LCP no supera en más de un 10 % al de la línea base
+
+#### Scenario: Visita repetida sin compuerta
+- **WHEN** se carga `/` en la misma sesión (la compuerta ya se vio) a 360 px de ancho
+- **THEN** el hero no se desplaza al terminar de cargar las fuentes
