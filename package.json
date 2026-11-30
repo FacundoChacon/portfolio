@@ -15,6 +15,7 @@
     "og:image": "node scripts/render-og-image.mjs",
     "logo:assets": "node scripts/render-logo-assets.mjs",
     "medir:movil": "node scripts/medir-movil.mjs",
+    "test:e2e": "node --test scripts/e2e/configurador-reintento.e2e.mjs",
     "test": "node --test \"scripts/**/*.test.mjs\"",
     "ci": "npm run lint && npm run verify:catalog && npm run verify:testimonials && npm run verify:deploy && npm run test && npm run build && npm run verify:build"
   },
