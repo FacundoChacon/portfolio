@@ -30,7 +30,8 @@ const PRESUPUESTOS = {
   lcp4gMs: { max: 1900 },
   imagenesKB: { max: 70 },
   hiloPanelMsPorS: { max: 250 },
-  commitMs: { max: Math.round(BASE.commitMs * 0.5) },
+  // −25 %: ocultar el canvas por completo llega a −60 %, pero con el líquido visible y en pausa el piso medido es ~−30 % (design.md, D5).
+  commitMs: { max: Math.round(BASE.commitMs * 0.75) },
   drawQuadMs: { max: Math.round(BASE.drawQuadMs * 0.6) },
 }
 
