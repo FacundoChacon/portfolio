@@ -1,3 +1,4 @@
+/* global window, document, requestAnimationFrame, sessionStorage, innerHeight */
 /**
  * Medición reproducible de rendimiento móvil y de la barra (change `pulido-movil`).
  *
