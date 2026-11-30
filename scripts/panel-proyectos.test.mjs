@@ -13,6 +13,7 @@ import {
   hayNavegacion,
   inicioParaMostrar,
   maxInicio,
+  modoCarga,
   mover,
   porVistaParaAncho,
   projectLabel,
@@ -153,4 +154,18 @@ test('accesoRepositorio con los datos reales', () => {
   assert.deepEqual(por['3-Esquinas'], { tipo: 'privado' })
   assert.equal(por['Bodega'].tipo, 'enlace')
   assert.equal(accesoRepositorio({ repo: '' }).tipo, 'privado')
+})
+
+// pulido-movil D3: carga diferida de las fotos según la cercanía del panel
+test('modoCarga: lejos del panel y con observador, las fotos son lazy', () => {
+  assert.equal(modoCarga({ cerca: false, hayObservador: true }), 'lazy')
+})
+
+test('modoCarga: cerca del panel las fotos pasan a eager (las cards recortadas no quedan vacías)', () => {
+  assert.equal(modoCarga({ cerca: true, hayObservador: true }), 'eager')
+})
+
+test('modoCarga: sin IntersectionObserver siempre eager, esté cerca o no', () => {
+  assert.equal(modoCarga({ cerca: false, hayObservador: false }), 'eager')
+  assert.equal(modoCarga({ cerca: true, hayObservador: false }), 'eager')
 })

@@ -1,9 +1,11 @@
 import { useRef } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
+import { useCercaDelPanel } from "../../hooks/useCercaDelPanel"
 import { usePanelProyectos } from "../../hooks/usePanelProyectos"
 import {
   etiquetaIndicador,
   hayNavegacion,
+  modoCarga,
   puedeAvanzar,
   puedeRetroceder,
   ventanaVisible,
@@ -19,6 +21,7 @@ export default function PanelProyectos({ projects }) {
   const total = projects.length
   const panelRef = useRef(null)
   const { porVista, inicio, anuncio, ir, ventanaRef } = usePanelProyectos(total)
+  const carga = modoCarga(useCercaDelPanel(panelRef))
   const navegable = hayNavegacion(total, porVista)
   const visibles = new Set(ventanaVisible(total, inicio, porVista))
   const retroceder = puedeRetroceder(inicio)
@@ -74,7 +77,7 @@ export default function PanelProyectos({ projects }) {
         <ul id="proyectos-lista" className="proyectos-pista" style={{ "--inicio": inicio }}>
           {projects.map((project, i) => (
             <li key={project.title} data-index={i}>
-              <ProyectoCard project={project} index={i} total={total} />
+              <ProyectoCard project={project} index={i} total={total} carga={carga} />
             </li>
           ))}
         </ul>

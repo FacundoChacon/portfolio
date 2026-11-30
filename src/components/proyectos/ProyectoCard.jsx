@@ -38,7 +38,7 @@ const accion =
  * con un único enlace (el del título, estirado con ::after); el botón de repositorio queda por
  * encima. No es cristal: fondo propio semiopaco.
  */
-export default function ProyectoCard({ project, index, total }) {
+export default function ProyectoCard({ project, index, total, carga = "lazy" }) {
   const envoltorioRef = useRef(null)
   const caraRef = useRef(null)
   useFoil(envoltorioRef, caraRef)
@@ -58,6 +58,7 @@ export default function ProyectoCard({ project, index, total }) {
           alt=""
           width={project.imageWidth}
           height={project.imageHeight}
+          loading={carga}
           decoding="async"
           className="proyecto-card-img block aspect-video w-full border-b-2 border-eva-gray-dim object-cover"
         />
