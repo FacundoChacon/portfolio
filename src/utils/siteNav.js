@@ -84,3 +84,39 @@ export function sectionObserverOptions(navHeightPx) {
 export function menuKeyAction(key, isOpen) {
   return key === 'Escape' && isOpen ? 'close' : null
 }
+
+/** Ancho mínimo (px) desde el que se muestran los enlaces de sección en la barra. Es el `xl` de Tailwind (1280): la fila de 6 enlaces no entra antes. */
+export const NAV_ESCRITORIO_MIN_PX = 1280
+
+/** Medidas de la fila de escritorio (JetBrains Mono a 12 px: avance fijo de 0,6 em por carácter). */
+const NAV_FUENTE_PX = 12
+const NAV_AVANCE_MONO_EM = 0.6
+const NAV_HUECO_CODIGO_PX = 6 // `gap-1.5` entre el código y la etiqueta
+const NAV_MARCA_PX = 92 // `NavBrand`
+const NAV_HUECO_FILA_PX = 8 // `gap-2` de la barra
+
+/**
+ * Ancho de un enlace de sección de escritorio, calculado sin navegador.
+ * @param {{ label: string, code: string }} link
+ * @param {{ pxEnlace: number, trackingEm: number }} estilo relleno horizontal (px) y `letter-spacing` (em)
+ * @returns {number}
+ */
+export function anchoEnlaceEscritorio(link, { pxEnlace, trackingEm }) {
+  const caracteres = navCode(link.code).length + [...link.label].length
+  const porCaracter = (NAV_AVANCE_MONO_EM + trackingEm) * NAV_FUENTE_PX
+  return caracteres * porCaracter + NAV_HUECO_CODIGO_PX + 2 * pxEnlace
+}
+
+/**
+ * Ancho de toda la fila de escritorio: marca + enlaces + CTA, para compararlo con la caja útil
+ * de la barra (1104 px = `max-w-6xl` menos `px-6`).
+ * @param {{ label: string, code: string }[]} links
+ * @param {{ pxEnlace: number, trackingEm: number, gapEnlaces: number, ctasPx: number }} opciones
+ *   `ctasPx`: ancho del grupo de CTA visibles (con "Armá tu web" y CV: 209; con "Hablemos": 322)
+ * @returns {number}
+ */
+export function anchoFilaEscritorio(links, { pxEnlace, trackingEm, gapEnlaces, ctasPx }) {
+  const enlaces = links.reduce((suma, link) => suma + anchoEnlaceEscritorio(link, { pxEnlace, trackingEm }), 0)
+  const huecos = Math.max(0, links.length - 1) * gapEnlaces
+  return NAV_MARCA_PX + NAV_HUECO_FILA_PX + enlaces + huecos + NAV_HUECO_FILA_PX + ctasPx
+}
