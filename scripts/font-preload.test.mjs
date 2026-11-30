@@ -56,8 +56,14 @@ test('fontPreloadTags: un descriptor por href y lista vacía sin tags', () => {
   assert.deepEqual(fontPreloadTags([]), [])
 })
 
-test('PRELOAD_FONT_STEMS: la fuente precargada es la serif de títulos (Noto Serif Display)', () => {
-  assert.deepEqual(PRELOAD_FONT_STEMS, ['noto-serif-display-latin-wdth-normal'])
+test('PRELOAD_FONT_STEMS: se precargan la serif de títulos y la mono (evita el CLS del swap de la mono)', () => {
+  assert.deepEqual(PRELOAD_FONT_STEMS, ['noto-serif-display-latin-wdth-normal', 'jetbrains-mono-latin-wght-normal'])
+})
+
+test('la mono precargada se usa en el primer render de la home (hero y barra) y del configurador', () => {
+  for (const file of ['src/components/Hero.jsx', 'src/components/SiteNav.jsx', 'src/pages/Configurador.jsx']) {
+    assert.match(readSrc(file), /\bfont-mono\b/, `${file} no usa font-mono: la precarga quedaría ociosa`)
+  }
 })
 
 const CSS = `@font-face { src: url(@fontsource-variable/x/files/noto-serif-display-latin-wdth-normal.woff2) format('woff2'); }
