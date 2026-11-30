@@ -521,3 +521,27 @@ test('checkBuiltPages: sin opciones no exige precarga pero igual rechaza Google 
   const google = builtPage('/', (html) => html.replace('</head>', '<link rel="preconnect" href="https://fonts.gstatic.com"></head>'))
   assert.ok(checkBuiltPages([google]).some((e) => e.includes('fonts.gstatic.com')))
 })
+
+// --- pulido-movil D7: /favicon.ico debe ser un archivo ICO real, no el index.html de la SPA ---
+
+test('checkFaviconIco: un ICO válido (firma 00 00 01 00) no da errores', () => {
+  assert.deepEqual(deployConfig.checkFaviconIco(Buffer.from([0, 0, 1, 0, 3, 0, 16, 16])), [])
+  assert.deepEqual(deployConfig.checkFaviconIco(readFileSync(new URL('../public/favicon.ico', import.meta.url))), [])
+})
+
+test('checkFaviconIco: ausente (null) falla nombrando favicon.ico', () => {
+  const errores = deployConfig.checkFaviconIco(null)
+  assert.equal(errores.length, 1)
+  assert.match(errores[0], /favicon\.ico/)
+  assert.match(errores[0], /falta/)
+})
+
+test('checkFaviconIco: bytes de PNG o de HTML fallan nombrando favicon.ico y la firma', () => {
+  for (const bytes of [Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('<!doctype html>')]) {
+    const errores = deployConfig.checkFaviconIco(bytes)
+    assert.equal(errores.length, 1)
+    assert.match(errores[0], /favicon\.ico/)
+    assert.match(errores[0], /00 00 01 00/)
+  }
+  assert.equal(deployConfig.checkFaviconIco(Buffer.alloc(2)).length, 1, 'más corto que la firma')
+})

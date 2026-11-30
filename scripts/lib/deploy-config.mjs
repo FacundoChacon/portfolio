@@ -331,3 +331,21 @@ export function checkBuiltPages(pages, { preloadStems = [], assetExists = () => 
   }
   return errors
 }
+
+const FIRMA_ICO = Buffer.from([0x00, 0x00, 0x01, 0x00])
+
+/**
+ * Valida el `favicon.ico` del build: debe existir y empezar con la firma de un ICO. Sin archivo, Vercel
+ * respondería el `index.html` de la SPA (rewrite) y los buscadores no verían el ícono del sitio.
+ * @param {Buffer | null} contenido bytes de `dist/favicon.ico` (`null` si no existe)
+ * @returns {string[]} errores
+ */
+export function checkFaviconIco(contenido) {
+  if (contenido === null || contenido === undefined) {
+    return ['falta dist/favicon.ico (sin el archivo, /favicon.ico respondería el index.html de la SPA)']
+  }
+  if (contenido.length < FIRMA_ICO.length || !contenido.subarray(0, FIRMA_ICO.length).equals(FIRMA_ICO)) {
+    return ['dist/favicon.ico no es un ICO válido: debe empezar con los bytes 00 00 01 00']
+  }
+  return []
+}

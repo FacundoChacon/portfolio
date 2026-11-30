@@ -15,7 +15,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { checkChunks } from './lib/chunk-check.mjs'
-import { checkBuiltPages } from './lib/deploy-config.mjs'
+import { checkBuiltPages, checkFaviconIco } from './lib/deploy-config.mjs'
 import { PRELOAD_FONT_STEMS } from './lib/font-preload.mjs'
 import { routeOutputFile } from './lib/route-html.mjs'
 
@@ -40,6 +40,9 @@ const errors = urls.length === 0 ? ['dist/sitemap.xml no lista ninguna URL'] : c
       preloadStems: PRELOAD_FONT_STEMS,
       assetExists: (href) => existsSync(`${dist}${href.slice(1)}`),
     })
+
+// /favicon.ico: archivo real, no el index.html del rewrite de la SPA.
+errors.push(...checkFaviconIco(existsSync(`${dist}favicon.ico`) ? readFileSync(`${dist}favicon.ico`) : null))
 
 // Chunks JS: ninguno debe contener un motor 3D (guarda de regresión).
 const assetsDir = `${dist}assets/`
