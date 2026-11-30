@@ -100,3 +100,15 @@ export function etiquetasVisibles(tags, max = 3) {
 export function accesoRepositorio(project) {
   return project.repo ? { tipo: 'enlace', href: project.repo } : { tipo: 'privado' }
 }
+
+/**
+ * Modo de carga (`loading`) de las fotos de las cards. Lejos del panel son `lazy` (no compiten con
+ * el LCP en red lenta); al acercarse la sección pasan a `eager` para que las cards recortadas por
+ * la ventana horizontal no aparezcan vacías al navegar. Sin `IntersectionObserver` no hay forma
+ * de saber la cercanía: `eager`.
+ * @param {{ cerca: boolean, hayObservador: boolean }} estado
+ * @returns {'lazy'|'eager'}
+ */
+export function modoCarga({ cerca, hayObservador }) {
+  return hayObservador && !cerca ? 'lazy' : 'eager'
+}

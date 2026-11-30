@@ -5,6 +5,7 @@ import { Download, Menu, X } from "lucide-react"
 import NavBrand from "./NavBrand"
 import { HOME_NAV_LINKS } from "../utils/homeNav"
 import {
+  NAV_ESCRITORIO_MIN_PX,
   NAV_HEIGHT_PX,
   menuKeyAction,
   navCode,
@@ -19,7 +20,7 @@ const SECTION_ORDER = HOME_NAV_LINKS.map((link) => link.id)
 const hardHover =
   "hover:shadow-[3px_3px_0_0_var(--eva-secondary)] motion-safe:hover:-translate-x-0.5 motion-safe:hover:-translate-y-0.5 motion-safe:transition-[transform,color,background-color] motion-safe:duration-150"
 
-const ctaBase = "inline-flex min-h-11 whitespace-nowrap items-center gap-1.5 border-2 px-3 font-mono text-xs uppercase tracking-[0.2em]"
+const ctaBase = "inline-flex min-h-11 whitespace-nowrap items-center gap-1.5 border-2 px-2 min-[360px]:px-3 font-mono text-xs uppercase tracking-[0.2em]"
 const ctaPrimary = `${ctaBase} ${hardHover} border-eva-primary text-eva-primary-light hover:bg-eva-primary hover:text-eva-black`
 
 /** Clases de un enlace de sección: bloque invertido si está activo. */
@@ -50,10 +51,10 @@ export default function SiteNav() {
     return () => observer.disconnect()
   }, [])
 
-  // Al pasar a escritorio el menú móvil se cierra.
+  // Al pasar a escritorio (xl) el menú móvil se cierra.
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return undefined
-    const mq = window.matchMedia("(min-width: 768px)")
+    const mq = window.matchMedia(`(min-width: ${NAV_ESCRITORIO_MIN_PX}px)`)
     const onChange = (e) => {
       if (e.matches) setOpen(false)
     }
@@ -83,7 +84,7 @@ export default function SiteNav() {
             className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-4 md:px-6"
           >
             <NavBrand />
-            <ul className="hidden items-center gap-1 md:flex">
+            <ul className="hidden items-center xl:flex">
               {HOME_NAV_LINKS.map((link) => {
                 const isActive = active === link.id
                 return (
@@ -91,7 +92,7 @@ export default function SiteNav() {
                     <a
                       href={navHref(link.id)}
                       aria-current={isActive ? "location" : undefined}
-                      className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-3 font-mono text-xs uppercase tracking-[0.2em] ${linkClasses(isActive)}`}
+                      className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-2 font-mono text-xs uppercase tracking-[0.12em] ${linkClasses(isActive)}`}
                     >
                       <span aria-hidden="true" className={isActive ? "text-eva-black" : "text-eva-primary-light"}>
                         {navCode(link.code)}
@@ -114,7 +115,7 @@ export default function SiteNav() {
               >
                 <Download className="size-3.5" aria-hidden="true" /> CV
               </a>
-              <a href="#contacto" className={ctaPrimary}>
+              <a href="#contacto" className={`${ctaPrimary} xl:hidden`}>
                 Hablemos
               </a>
               <button
@@ -124,7 +125,7 @@ export default function SiteNav() {
                 aria-expanded={open}
                 aria-controls="mobile-nav"
                 aria-label={open ? "Cerrar menú de navegación" : "Abrir menú de navegación"}
-                className="inline-flex size-11 items-center justify-center border-2 border-eva-primary text-eva-primary-light md:hidden"
+                className="inline-flex size-11 items-center justify-center border-2 border-eva-primary text-eva-primary-light xl:hidden"
               >
                 {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
               </button>
@@ -134,7 +135,7 @@ export default function SiteNav() {
         <div className="eva-stripes h-1.5" aria-hidden="true" />
         <div
           id="mobile-nav"
-          className={`eva-mobile-nav md:hidden ${open ? "block" : "hidden"} border-b-2 border-eva-primary bg-eva-black`}
+          className={`eva-mobile-nav xl:hidden ${open ? "block" : "hidden"} border-b-2 border-eva-primary bg-eva-black`}
         >
           <ul className="flex flex-col px-4 py-3">
             <li className="sm:hidden">

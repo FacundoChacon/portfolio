@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 import {
@@ -16,6 +17,10 @@ import {
   crearSuperficie,
   debeDibujar,
   dprAcotado,
+  debePausarPorScroll,
+  INTERVALO_AMBIENTAL_TACTIL_MS,
+  PAUSA_SCROLL_MS,
+  TACTIL_QUERY,
   energia,
   impulsoDeToque,
   impulsoDelPuntero,
@@ -355,4 +360,78 @@ test('impulso del puntero: cota baja (≤ 0.3) y toque suave', () => {
   assert.ok(IMPULSO_MAX <= 0.3)
   assert.ok(impulsoDeToque() <= IMPULSO_MAX * 0.7)
   assert.ok(impulsoDelPuntero({ dx: 25, dy: 0, dtMs: 10 }) <= 0.2 + 1e-9) // 2.5 px/ms ≈ 40% del impulso anterior (0.5 panel-u)
+})
+
+// --- pulido-movil D5: tanque liviano en táctil ---
+
+test('dprAcotado: en táctil el tope es 1; sin la opción conserva el comportamiento (1 a 1,5)', () => {
+  assert.equal(dprAcotado(2.625, { tactil: true }), 1)
+  assert.equal(dprAcotado(1.25, { tactil: true }), 1)
+  assert.equal(dprAcotado(undefined, { tactil: true }), 1)
+  assert.equal(dprAcotado(2.625, { tactil: false }), 1.5)
+  assert.equal(dprAcotado(2), 1.5)
+  assert.equal(dprAcotado(1.25), 1.25)
+})
+
+test('intervaloCuadro: 15 fps en reposo táctil, 30 fps en reposo con mouse y tasa completa con energía', () => {
+  assert.ok(Math.abs(INTERVALO_AMBIENTAL_TACTIL_MS - 1000 / 15) < 1e-9)
+  assert.equal(intervaloCuadro({ energy: 0, tactil: true }), INTERVALO_AMBIENTAL_TACTIL_MS)
+  assert.equal(intervaloCuadro({ energy: ENERGIA_REPOSO, tactil: true }), INTERVALO_AMBIENTAL_TACTIL_MS)
+  assert.equal(intervaloCuadro({ energy: 0, tactil: false }), INTERVALO_AMBIENTAL_MS)
+  assert.equal(intervaloCuadro({ energy: 0 }), INTERVALO_AMBIENTAL_MS)
+  assert.equal(intervaloCuadro({ energy: ENERGIA_REPOSO * 2, tactil: true }), 0)
+})
+
+test('debeDibujar: en táctil espera ~66 ms entre cuadros; con mouse ~33 ms', () => {
+  assert.equal(debeDibujar({ now: 150, ultimo: 100, energy: 0, tactil: true }), false)
+  assert.equal(debeDibujar({ now: 166.7, ultimo: 100, energy: 0, tactil: true }), true)
+  assert.equal(debeDibujar({ now: 150, ultimo: 100, energy: 0, tactil: false }), true)
+})
+
+test('debePausarPorScroll: en táctil, dentro de la ventana desde el último scroll', () => {
+  assert.equal(PAUSA_SCROLL_MS, 150)
+  assert.equal(debePausarPorScroll({ ahora: 1100, ultimoScroll: 1000, tactil: true }), true)
+  assert.equal(debePausarPorScroll({ ahora: 1149, ultimoScroll: 1000, tactil: true }), true)
+})
+
+test('debePausarPorScroll: fuera de la ventana, sin scroll previo o con mouse no pausa', () => {
+  assert.equal(debePausarPorScroll({ ahora: 1150, ultimoScroll: 1000, tactil: true }), false)
+  assert.equal(debePausarPorScroll({ ahora: 5000, ultimoScroll: 1000, tactil: true }), false)
+  assert.equal(debePausarPorScroll({ ahora: 1100, ultimoScroll: null, tactil: true }), false)
+  assert.equal(debePausarPorScroll({ ahora: 1100, ultimoScroll: 1000, tactil: false }), false)
+})
+
+// 6.2 el hook conecta lo táctil (guard de código: no hay DOM en node:test)
+
+/**
+ * Problemas de `useTanqueLCL.js` respecto de lo táctil.
+ * @param {string} source
+ * @returns {string[]}
+ */
+function tactilHookErrors(source) {
+  const errors = []
+  if (!source.includes('matchMedia(TACTIL_QUERY)')) errors.push('falta matchMedia(TACTIL_QUERY)')
+  if (!/mqTactil\.addEventListener\('change'/.test(source)) errors.push('la consulta táctil no se escucha en vivo')
+  if (!/mqTactil\.removeEventListener\('change'/.test(source)) errors.push('la consulta táctil no se libera en la limpieza')
+  if (!/addEventListener\('scroll',\s*\w+,\s*\{\s*passive:\s*true\s*\}\)/.test(source)) errors.push('la escucha de scroll debe ser passive: true')
+  if (!/removeEventListener\('scroll'/.test(source)) errors.push('falta removeEventListener del scroll en la limpieza')
+  if (!/dprAcotado\(window\.devicePixelRatio,\s*\{\s*tactil/.test(source)) errors.push('dprAcotado debe recibir { tactil }')
+  if (!/debeDibujar\(\{[^}]*tactil/.test(source)) errors.push('debeDibujar debe recibir tactil')
+  if (!source.includes('debePausarPorScroll(')) errors.push('falta debePausarPorScroll')
+  if (!/last = null/.test(source)) errors.push('la reanudación debe reiniciar last = null')
+  return errors
+}
+
+const hookSource = () => readFileSync(new URL('../src/hooks/useTanqueLCL.js', import.meta.url), 'utf8')
+
+test('useTanqueLCL: usa lo táctil (consulta en vivo, scroll pasivo, dpr, intervalo y pausa) y limpia', () => {
+  assert.equal(TACTIL_QUERY, '(hover: none), (pointer: coarse)')
+  assert.deepEqual(tactilHookErrors(hookSource()), [])
+})
+
+test('tactilHookErrors: sin passive, sin limpieza del scroll o sin dpr táctil se nombra el problema', () => {
+  const hook = hookSource()
+  assert.ok(tactilHookErrors(hook.replace('{ passive: true })', '{ passive: false })')).includes('la escucha de scroll debe ser passive: true'))
+  assert.ok(tactilHookErrors(hook.replace("removeEventListener('scroll'", "removeEventListener('resize'")).includes('falta removeEventListener del scroll en la limpieza'))
+  assert.ok(tactilHookErrors(hook.replace('{ tactil', '{ x')).includes('dprAcotado debe recibir { tactil }'))
 })

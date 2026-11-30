@@ -220,3 +220,41 @@ test('SiteNav aplica .eva-mobile-nav al elemento #mobile-nav', () => {
   const tag = nav.slice(start, nav.indexOf('>', start))
   assert.ok(tag.includes('eva-mobile-nav'), 'el panel no usa la clase eva-mobile-nav')
 })
+
+// --- pulido-movil: la barra no desborda ---
+
+/**
+ * Problemas de la barra respecto del corte `xl`, el compactado de enlaces y los CTA.
+ * @param {string} source código de `SiteNav.jsx`
+ * @returns {string[]}
+ */
+function navDesbordeErrors(source) {
+  const errors = []
+  if (!/<ul className="hidden items-center xl:flex">/.test(source)) errors.push('la lista de escritorio debe ser "hidden items-center xl:flex" (sin gap-1)')
+  if (/\bmd:(flex|hidden)\b/.test(source)) errors.push('quedó un corte md')
+  const boton = /<button[\s\S]*?<\/button>/.exec(source)?.[0] ?? ''
+  if (!/className="[^"]*\bxl:hidden\b/.test(boton)) errors.push('el botón de menú debe usar xl:hidden')
+  if (!/id="mobile-nav"\s+className=\{`eva-mobile-nav xl:hidden/.test(source)) errors.push('el panel móvil debe usar xl:hidden')
+  if (!source.includes('NAV_ESCRITORIO_MIN_PX')) errors.push('el matchMedia debe usar NAV_ESCRITORIO_MIN_PX')
+  if (/\(min-width: 768px\)/.test(source)) errors.push('el matchMedia sigue en 768 px')
+  const escritorio = /<ul className="hidden[\s\S]*?<\/ul>/.exec(source)?.[0] ?? ''
+  if (!/\bpx-2\b/.test(escritorio)) errors.push('los enlaces de escritorio deben usar px-2')
+  if (!escritorio.includes('tracking-[0.12em]')) errors.push('los enlaces de escritorio deben usar tracking-[0.12em]')
+  const hablemos = /<a href="#contacto"[^>]*className=\{?[`"]([^`"]*)[`"]/.exec(source)?.[1] ?? ''
+  if (!/\bxl:hidden\b/.test(hablemos)) errors.push('Hablemos debe llevar xl:hidden')
+  if (!source.includes('px-2 min-[360px]:px-3')) errors.push('los CTA deben usar px-2 min-[360px]:px-3')
+  return errors
+}
+
+test('SiteNav: corte xl, enlaces compactos, Hablemos oculto en escritorio y CTA angostos bajo 360 px', () => {
+  assert.deepEqual(navDesbordeErrors(read('src/components/SiteNav.jsx')), [])
+})
+
+test('navDesbordeErrors: cada regresión se nombra', () => {
+  const real = read('src/components/SiteNav.jsx')
+  assert.ok(navDesbordeErrors(real.replace('xl:flex', 'md:flex')).some((e) => e.includes('lista de escritorio')))
+  const viejo = navDesbordeErrors(real.replace('`(min-width: ${NAV_ESCRITORIO_MIN_PX}px)`', '"(min-width: 768px)"'))
+  assert.ok(viejo.includes('el matchMedia sigue en 768 px'))
+  assert.ok(navDesbordeErrors(real.replace('px-2 min-[360px]:px-3', 'px-3')).includes('los CTA deben usar px-2 min-[360px]:px-3'))
+  assert.ok(navDesbordeErrors(real.replace('tracking-[0.12em]', 'tracking-[0.2em]')).includes('los enlaces de escritorio deben usar tracking-[0.12em]'))
+})

@@ -20,6 +20,12 @@ export const ENERGIA_REPOSO = 1e-6
 export const AMB_AMP = 0.017
 /** Intervalo entre cuadros dibujados cuando solo hay ondulación ambiental (~30 fps). */
 export const INTERVALO_AMBIENTAL_MS = 1000 / 30
+/** Consulta de dispositivo táctil (sin hover o puntero grueso): el mismo criterio que usa el CSS. */
+export const TACTIL_QUERY = '(hover: none), (pointer: coarse)'
+/** Intervalo ambiental en táctil: 15 fps (el costo del canvas en el hilo principal baja a la mitad). */
+export const INTERVALO_AMBIENTAL_TACTIL_MS = 1000 / 15
+/** Tras el último evento de scroll en táctil, el tanque sigue pausado esta cantidad de ms. */
+export const PAUSA_SCROLL_MS = 150
 
 const K = 56 // rigidez del resorte (≈ 1.2 Hz)
 const D = 3 // amortiguación (más alta: las ondas del puntero se calman antes)
@@ -38,9 +44,9 @@ export function resortesParaAncho(anchoCss) {
   return clamp(Math.round(anchoCss / 12), 24, 160)
 }
 
-/** Resolución del canvas: el líquido es suave, no necesita más de 1.5×. */
-export function dprAcotado(dpr) {
-  return clamp(dpr || 1, 1, 1.5)
+/** Resolución del canvas: el líquido es suave, no necesita más de 1.5× (1× en táctil, donde el DPR de 2-3 cuesta caro). */
+export function dprAcotado(dpr, { tactil = false } = {}) {
+  return clamp(dpr || 1, 1, tactil ? 1 : 1.5)
 }
 
 /** Superficie en reposo de `n` resortes. `acum` guarda el tiempo pendiente de subpasos. */
@@ -170,15 +176,27 @@ export function shouldAnimate({ visible, hidden, reduced }) {
   return Boolean(visible) && !hidden && !reduced
 }
 
-/** Intervalo mínimo (ms) entre cuadros dibujados: ~30 fps en reposo, todos si hay ondas. */
-export function intervaloCuadro({ energy }) {
-  return energy > ENERGIA_REPOSO ? 0 : INTERVALO_AMBIENTAL_MS
+/** Intervalo mínimo (ms) entre cuadros dibujados: ~30 fps en reposo (15 en táctil), todos si hay ondas. */
+export function intervaloCuadro({ energy, tactil = false }) {
+  if (energy > ENERGIA_REPOSO) return 0
+  return tactil ? INTERVALO_AMBIENTAL_TACTIL_MS : INTERVALO_AMBIENTAL_MS
 }
 
 /** ¿Toca dibujar en este cuadro del navegador? (1 ms de tolerancia por el jitter del rAF.) */
-export function debeDibujar({ now, ultimo, energy }) {
+export function debeDibujar({ now, ultimo, energy, tactil = false }) {
   if (ultimo == null) return true
-  return now - ultimo >= intervaloCuadro({ energy }) - 1
+  return now - ultimo >= intervaloCuadro({ energy, tactil }) - 1
+}
+
+/**
+ * ¿Pausar el tanque porque se está haciendo scroll? Solo en táctil: dentro de `PAUSA_SCROLL_MS`
+ * desde el último evento de scroll no se dibuja ni se avanza el reloj (el scroll ya cuesta caro).
+ * @param {{ ahora: number, ultimoScroll: number|null, tactil: boolean }} estado
+ * @returns {boolean}
+ */
+export function debePausarPorScroll({ ahora, ultimoScroll, tactil }) {
+  if (!tactil || ultimoScroll == null) return false
+  return ahora - ultimoScroll < PAUSA_SCROLL_MS
 }
 
 const FACTOR_CAPA = [1, 0.6, 0.35]

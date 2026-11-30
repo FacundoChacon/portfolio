@@ -171,3 +171,38 @@ test('index.css: los bordes de .eva-glass y .eva-panel son el violeta primario (
   assert.equal(glass.alpha, 0.45)
   assert.equal(panel.alpha, 0.55)
 })
+
+// --- pulido-movil D4: la barra sin desenfoque en táctil -----------------------
+
+const TACTIL = '@media (hover: none), (pointer: coarse)'
+
+test('index.css: en táctil la barra pierde backdrop-filter y usa negro casi opaco (0.96)', () => {
+  const body = ruleBody(CSS, '.eva-nav-glass', { within: TACTIL })
+  assert.ok(body, `falta .eva-nav-glass dentro de ${TACTIL}`)
+  assert.match(body, /backdrop-filter:\s*none/)
+  const bg = parseRgbAlpha(body, 'background-color')
+  assert.ok(bg, 'falta background-color rgb(r g b / a) en la regla táctil')
+  assert.equal(bg.hex.toUpperCase(), EVA_COLORS.black)
+  assert.equal(bg.alpha, 0.96)
+})
+
+test('index.css: la regla táctil se declara después de la base de .eva-nav-glass (gana por orden)', () => {
+  const base = CSS.indexOf('.eva-nav-glass {')
+  const tactil = CSS.search(/@media \(hover: none\), \(pointer: coarse\)\s*\{\s*\.eva-nav-glass/)
+  assert.ok(base !== -1 && tactil !== -1, 'faltan la regla base o la media query')
+  assert.ok(base < tactil)
+})
+
+test('index.css: violeta claro, papel y gris superan 4.5:1 sobre la barra táctil compuesta con blanco', () => {
+  const { alpha } = parseRgbAlpha(ruleBody(CSS, '.eva-nav-glass', { within: TACTIL }) ?? '', 'background-color') ?? { alpha: 0 }
+  const peor = blendOver(EVA_COLORS.black, '#FFFFFF', alpha)
+  for (const token of ['violet-light', 'paper', 'gray']) {
+    const ratio = contrastRatio(EVA_COLORS[token], peor)
+    assert.ok(ratio >= 4.5, `${token} sobre la barra táctil: ${ratio.toFixed(2)} < 4.5`)
+  }
+})
+
+test('contraste táctil: con alpha 0.5 el violeta claro no llega a 4.5 (el test detecta un alfa demasiado bajo)', () => {
+  const ratio = contrastRatio(EVA_COLORS['violet-light'], blendOver(EVA_COLORS.black, '#FFFFFF', 0.5))
+  assert.ok(ratio < 4.5, `${ratio.toFixed(2)}`)
+})

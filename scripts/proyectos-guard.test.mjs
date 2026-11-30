@@ -174,3 +174,42 @@ test('cierre: enlaces externos con rel noopener noreferrer y contacto interno', 
     if (/target="_blank"/.test(tag)) assert.match(tag, /rel="noopener noreferrer"/, tag)
   }
 })
+
+// ───────── pulido-movil D3: fotos diferidas ─────────
+
+/**
+ * Problemas de la carga de las fotos: la card recibe `carga` (por defecto lazy) y mantiene
+ * `width`/`height`; el panel decide el modo con `modoCarga` y UN solo `IntersectionObserver`.
+ * @param {{ card: string, panel: string, hook: string }} fuentes
+ * @returns {string[]}
+ */
+function cargaDeFotosErrors({ card, panel, hook }) {
+  const errors = []
+  if (!/function ProyectoCard\(\{[^}]*\bcarga = "lazy"[^}]*\}\)/.test(card)) errors.push('ProyectoCard debe recibir `carga` con "lazy" por defecto')
+  const img = /<img[\s\S]*?\/>/.exec(card)?.[0] ?? ''
+  if (!/loading=\{carga\}/.test(img)) errors.push('la <img> debe usar loading={carga}')
+  if (!/width=\{project\.imageWidth\}/.test(img) || !/height=\{project\.imageHeight\}/.test(img)) errors.push('la <img> debe conservar width/height')
+  if (!/modoCarga\(/.test(panel) || !/carga=\{/.test(panel)) errors.push('PanelProyectos debe pasar carga={modoCarga(...)} a las cards')
+  if ((hook.match(/new window\.IntersectionObserver\(/g) ?? []).length !== 1) errors.push('el hook debe crear un único IntersectionObserver')
+  if (!/rootMargin/.test(hook)) errors.push('el observador debe usar rootMargin')
+  if (!/disconnect\(\)/.test(hook)) errors.push('el hook debe desconectar el observador al limpiar')
+  return errors
+}
+
+const fuentesCarga = () => ({
+  card: read('src/components/proyectos/ProyectoCard.jsx'),
+  panel: read('src/components/proyectos/PanelProyectos.jsx'),
+  hook: read('src/hooks/useCercaDelPanel.js'),
+})
+
+test('fotos de proyectos: loading controlado por la cercanía del panel con width/height', () => {
+  assert.deepEqual(cargaDeFotosErrors(fuentesCarga()), [])
+})
+
+test('cargaDeFotosErrors: nombra cada regresión', () => {
+  const f = fuentesCarga()
+  assert.ok(cargaDeFotosErrors({ ...f, card: f.card.replace('loading={carga}', '') }).includes('la <img> debe usar loading={carga}'))
+  assert.ok(cargaDeFotosErrors({ ...f, card: f.card.replace('carga = "lazy"', 'carga') }).some((e) => e.includes('"lazy" por defecto')))
+  assert.ok(cargaDeFotosErrors({ ...f, card: f.card.replace('height={project.imageHeight}', '') }).includes('la <img> debe conservar width/height'))
+  assert.ok(cargaDeFotosErrors({ ...f, hook: `${f.hook}\nnew window.IntersectionObserver(() => {})` }).includes('el hook debe crear un único IntersectionObserver'))
+})

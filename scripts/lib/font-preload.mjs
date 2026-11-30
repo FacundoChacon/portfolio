@@ -1,13 +1,17 @@
 /**
- * Precarga de la fuente principal del primer render (funciones puras, sin I/O).
- * Se precarga la serif de títulos (Noto Serif Display, ejes wght y wdth): el
- * `h1` del hero y la marca de la barra (`NavBrand`, presente también en
- * `/configurador`) la usan desde el primer render, así que Chrome nunca avisa
- * "preloaded but not used" en ninguna ruta (design D5 de `hero-brutalista`).
- * La mono hace swap sin precarga y el cuerpo usa la fuente del sistema (nada que
- * descargar). Plan B si el LCP empeora más de 10%: `[]` (sin precarga).
+ * Precarga de las fuentes del primer render (funciones puras, sin I/O).
+ * Se precargan dos:
+ * - la serif de títulos (Noto Serif Display, ejes wght y wdth): el `h1` del hero y la marca de
+ *   la barra (`NavBrand`, presente también en `/configurador`) la usan desde el primer render
+ *   (design D5 de `hero-brutalista`);
+ * - la mono (JetBrains Mono, eje wght): el kicker y el subtítulo del hero, los CTA de la barra y
+ *   las etiquetas del configurador la usan desde el primer render. Sin precarga su swap movía el
+ *   layout (CLS 0,237 en móvil; design D2 de `pulido-movil`).
+ * Ambas se usan en `/` y en `/configurador`, así que Chrome nunca avisa "preloaded but not used".
+ * El cuerpo usa la fuente del sistema (nada que descargar). Plan B si el LCP empeora más de 10 %:
+ * volver a solo la serif.
  */
-export const PRELOAD_FONT_STEMS = ['noto-serif-display-latin-wdth-normal']
+export const PRELOAD_FONT_STEMS = ['noto-serif-display-latin-wdth-normal', 'jetbrains-mono-latin-wght-normal']
 
 /**
  * Resuelve cada stem (`<familia>-latin-<peso>-normal`) al `.woff2` con hash del

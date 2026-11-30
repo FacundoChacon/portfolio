@@ -5,10 +5,13 @@ import { dibujarLCL } from '../utils/lclDibujo'
 import { N_BURBUJAS, crearBurbujas, crearRng, pasoBurbujas } from '../utils/lclBurbujas'
 import {
   DT_MAX,
+  PAUSA_SCROLL_MS,
+  TACTIL_QUERY,
   acumularImpulso,
   aplicarImpulsos,
   capasDeSuperficie,
   crearSuperficie,
+  debePausarPorScroll,
   dprAcotado,
   debeDibujar,
   energia,
@@ -50,6 +53,7 @@ export function useTanqueLCL({ panelRef, tanqueRef, canvasRef }) {
     }
 
     const mqReducido = window.matchMedia(REDUCED_MOTION_QUERY)
+    const mqTactil = window.matchMedia(TACTIL_QUERY)
     const estado = { visible: typeof IntersectionObserver === 'undefined', hidden: document.hidden, reduced: mqReducido.matches }
 
     let ancho = 0
@@ -66,6 +70,10 @@ export function useTanqueLCL({ panelRef, tanqueRef, canvasRef }) {
     let temporizador = 0
     let previo = null
     let punteros = false
+    let tactil = mqTactil.matches
+    let ultimoScroll = null // ms (performance.now) del último scroll; solo se escucha en táctil
+    let escuchaScroll = false
+    let reanudacion = 0
 
     const dibujar = () => {
       if (ancho === 0 || alto === 0) return
@@ -85,7 +93,7 @@ export function useTanqueLCL({ panelRef, tanqueRef, canvasRef }) {
       const w = tanque.clientWidth
       const h = tanque.clientHeight
       if (w === 0 || h === 0) return
-      const dpr = dprAcotado(window.devicePixelRatio)
+      const dpr = dprAcotado(window.devicePixelRatio, { tactil })
       ancho = w
       alto = h
       canvas.width = Math.round(w * dpr)
@@ -102,8 +110,13 @@ export function useTanqueLCL({ panelRef, tanqueRef, canvasRef }) {
     const tick = (now) => {
       raf = 0
       if (!shouldAnimate(estado)) return
+      if (debePausarPorScroll({ ahora: now, ultimoScroll, tactil })) {
+        // Scroll en curso (táctil): sin dibujar ni pedir rAF; se reanuda sola al terminar.
+        programarReanudacion()
+        return
+      }
       const e = excitado ? Number.POSITIVE_INFINITY : energia(sup)
-      if (!debeDibujar({ now, ultimo, energy: e })) {
+      if (!debeDibujar({ now, ultimo, energy: e, tactil })) {
         raf = requestAnimationFrame(tick)
         return
       }
@@ -129,6 +142,35 @@ export function useTanqueLCL({ panelRef, tanqueRef, canvasRef }) {
       last = null // al reanudar el primer cuadro usa dt = 0: sin saltos acumulados
       ultimo = null
       raf = requestAnimationFrame(tick)
+    }
+
+    /** Reanuda el bucle `PAUSA_SCROLL_MS` después del último scroll (`iniciar` reinicia `last = null`: sin saltos). */
+    const programarReanudacion = () => {
+      clearTimeout(reanudacion)
+      reanudacion = setTimeout(() => {
+        reanudacion = 0
+        if (shouldAnimate(estado)) iniciar()
+      }, PAUSA_SCROLL_MS)
+    }
+
+    // Táctil: el scroll ya cuesta caro al compositor, así que el tanque se detiene mientras dura.
+    const alScroll = () => {
+      ultimoScroll = performance.now()
+      if (!raf) return
+      detener()
+      programarReanudacion()
+    }
+    const registrarScroll = () => {
+      if (escuchaScroll) return
+      escuchaScroll = true
+      window.addEventListener('scroll', alScroll, { passive: true })
+    }
+    const quitarScroll = () => {
+      if (!escuchaScroll) return
+      escuchaScroll = false
+      ultimoScroll = null
+      clearTimeout(reanudacion)
+      window.removeEventListener('scroll', alScroll)
     }
 
     // Una sola escucha de puntero (los eventos de las cards burbujean); sin bloquear el gesto de scroll.
@@ -170,10 +212,13 @@ export function useTanqueLCL({ panelRef, tanqueRef, canvasRef }) {
       if (estado.reduced) {
         detener()
         quitarPunteros()
+        quitarScroll()
         dibujarEstatico()
         return
       }
       registrarPunteros()
+      if (tactil) registrarScroll()
+      else quitarScroll()
       if (shouldAnimate(estado)) iniciar()
       else detener()
     }
@@ -184,6 +229,11 @@ export function useTanqueLCL({ panelRef, tanqueRef, canvasRef }) {
     }
     const alCambiarMovimiento = (e) => {
       estado.reduced = e.matches
+      evaluar()
+    }
+    const alCambiarTactil = (e) => {
+      tactil = e.matches
+      medir() // el tope de DPR depende de lo táctil
       evaluar()
     }
 
@@ -207,6 +257,7 @@ export function useTanqueLCL({ panelRef, tanqueRef, canvasRef }) {
 
     document.addEventListener('visibilitychange', alCambiarVisibilidad)
     mqReducido.addEventListener('change', alCambiarMovimiento)
+    mqTactil.addEventListener('change', alCambiarTactil)
 
     medir()
     evaluar()
@@ -218,7 +269,9 @@ export function useTanqueLCL({ panelRef, tanqueRef, canvasRef }) {
       redimensionador?.disconnect()
       document.removeEventListener('visibilitychange', alCambiarVisibilidad)
       mqReducido.removeEventListener('change', alCambiarMovimiento)
+      mqTactil.removeEventListener('change', alCambiarTactil)
       quitarPunteros()
+      quitarScroll()
     }
   }, [panelRef, tanqueRef, canvasRef])
 }
