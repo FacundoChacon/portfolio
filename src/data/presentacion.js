@@ -30,7 +30,7 @@ export const DESCRIPCION =
 
 export const ENLACES_PERFIL = [
   { id: 'github', label: 'GitHub', href: 'https://github.com/FacundoChacon' },
-  { id: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/in/facundo-chacon-61362735a' },
+  { id: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/in/facundochacon-dev' },
 ]
 
 /** Dimensiones intrínsecas reales de `public/profile.webp` (las valida un test). */

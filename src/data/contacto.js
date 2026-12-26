@@ -38,8 +38,8 @@ export function buildContactChannels(email) {
       id: 'linkedin',
       brand: 'linkedin',
       label: 'LinkedIn',
-      value: 'in/facundo-chacon-61362735a',
-      href: 'https://www.linkedin.com/in/facundo-chacon-61362735a',
+      value: 'in/facundochacon-dev',
+      href: 'https://www.linkedin.com/in/facundochacon-dev',
     },
   ]
 }
